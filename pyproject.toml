@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reshare"
+version = "0.1.0"
+description = "Partage de connexion internet en point d'acces Wi-Fi (Windows + Linux)"
+requires-python = ">=3.11"
+dependencies = [
+    "winrt-runtime; sys_platform == 'win32'",
+    "winrt-Windows.Foundation; sys_platform == 'win32'",
+    "winrt-Windows.Foundation.Collections; sys_platform == 'win32'",
+    "winrt-Windows.Networking; sys_platform == 'win32'",
+    "winrt-Windows.Networking.NetworkOperators; sys_platform == 'win32'",
+    "winrt-Windows.Networking.Connectivity; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pyinstaller"]
+
+[tool.setuptools]
+packages = ["reshare", "reshare.backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
