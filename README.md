@@ -48,6 +48,7 @@ Dépendances :
 
 ```bash
 sudo apt install hostapd dnsmasq iw iptables policykit-1 python3 python3-tk
+pip install --user customtkinter
 ```
 
 Lancer depuis le dossier du dépôt :

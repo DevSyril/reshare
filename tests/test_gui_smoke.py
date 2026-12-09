@@ -10,6 +10,7 @@ import sys
 import pytest
 
 tk = pytest.importorskip("tkinter")
+pytest.importorskip("customtkinter")
 if os.environ.get("CI") or (sys.platform.startswith("linux") and not os.environ.get("DISPLAY")):
     pytest.skip("pas d'affichage", allow_module_level=True)
 
@@ -68,7 +69,7 @@ def pump(root, ms):
 
 
 def open_window(backend, tmp_path):
-    root = tk.Tk()
+    root = gui.make_root()
     ctrl = AppController(backend, SettingsStore(tmp_path / "s.json"))
     return root, ctrl, gui.ReshareWindow(root, ctrl)
 
@@ -84,10 +85,13 @@ def destroyed(root):
 def test_start_stop_and_close(dialogs, tmp_path):
     root, ctrl, w = open_window(Fake(), tmp_path)
     pump(root, 500)
-    assert w.state_var.get() == "État : inactif"
+    assert w.state_var.get() == "Partage arrêté"
+    assert len(w.client_rows) == 0
     w._on_action(); pump(root, 700)
-    assert w.state_var.get() == "État : actif, 1 appareil connecté"
-    assert len(w.tree.get_children()) == 1
+    assert w.state_var.get() == "Partage actif"
+    assert len(w.client_rows) == 1
+    assert w.hero_ssid_var.get() == "Reshare-AP"
+    assert w.hero_pw_var.get() == ctrl.settings.password
     w._on_close(); pump(root, 700)
     assert destroyed(root) and not ctrl.backend.active
 
@@ -96,7 +100,7 @@ def test_start_error_is_shown(dialogs, tmp_path):
     root, _, w = open_window(Fake(), tmp_path)
     pump(root, 300)
     w.ssid_var.set("FAIL"); w._on_action(); pump(root, 700)
-    assert dialogs["errors"] and w.state_var.get().startswith("Attention")
+    assert dialogs["errors"] and w.notice_var.get().startswith("Votre carte")
     w._destroy()
 
 

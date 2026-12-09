@@ -3,7 +3,7 @@
 #               pyinstaller packaging/reshare.spec
 import os
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 WD = os.path.join(SPECPATH, "windivert")
@@ -15,6 +15,7 @@ a = Analysis(
         (os.path.join(WD, "WinDivert.dll"), "."),
         (os.path.join(WD, "WinDivert64.sys"), "."),
     ],
+    datas=collect_data_files("customtkinter"),
     hiddenimports=collect_submodules("winrt") + [
         "reshare.backend.windows",
         "reshare.backend.ttlfix_windows",
