@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Reshare
+Comment=Partager la connexion internet en point d'accès Wi-Fi
+Path=@REPO@
+Exec=python3 -m reshare
+Icon=network-wireless-hotspot
+Terminal=false
+Categories=Network;

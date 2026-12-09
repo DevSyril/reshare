@@ -1,6 +1,7 @@
 import os
 import shutil
 import stat
+import sys
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,7 +11,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "connectiy.sh"
 
-pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="bash absent")
+pytestmark = pytest.mark.skipif(
+    shutil.which("bash") is None or sys.platform == "win32", reason="script Linux")
 
 FAKE_IW = """#!/usr/bin/env bash
 if [ "$*" = "dev testap station dump" ]; then

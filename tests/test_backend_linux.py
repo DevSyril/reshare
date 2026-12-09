@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,8 @@ from reshare.settings import Settings
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = (ROOT / "connectiy.conf").read_text()
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="moteur Linux")
 GOOD = Settings(password="abcdefgh")
 
 
