@@ -14,10 +14,23 @@ set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-CONFIG_FILE=""
-for f in "$SCRIPT_DIR/connectiy.conf" /etc/connectiy.conf; do
-    if [ -f "$f" ]; then CONFIG_FILE="$f"; break; fi
-done
+CONFIG_FILE="${CONNECTIY_CONF:-}"
+if [ "${1:-}" = "-c" ]; then
+    [ -n "${2:-}" ] || { echo "Erreur : l'option -c attend un chemin de configuration." >&2; exit 1; }
+    CONFIG_FILE="$2"
+    shift 2
+fi
+
+if [ -n "$CONFIG_FILE" ]; then
+    if [ ! -f "$CONFIG_FILE" ]; then
+        echo "Erreur : fichier de configuration $CONFIG_FILE introuvable." >&2
+        exit 1
+    fi
+else
+    for f in "$SCRIPT_DIR/connectiy.conf" /etc/connectiy.conf; do
+        if [ -f "$f" ]; then CONFIG_FILE="$f"; break; fi
+    done
+fi
 
 if [ -z "$CONFIG_FILE" ]; then
     echo "Erreur : fichier de configuration connectiy.conf introuvable (cherche dans $SCRIPT_DIR et /etc)." >&2
@@ -27,7 +40,7 @@ fi
 # shellcheck disable=SC1090
 . "$CONFIG_FILE"
 
-RUN_DIR="/run/connectiy"
+RUN_DIR="${CONNECTIY_RUN_DIR:-/run/connectiy}"
 HOSTAPD_CONF="$RUN_DIR/hostapd.conf"
 DNSMASQ_CONF="$RUN_DIR/dnsmasq.conf"
 STATE_FILE="$RUN_DIR/state"
@@ -168,6 +181,7 @@ build_dnsmasq_conf() {
     {
         echo "interface=$AP_INTERFACE"
         echo "bind-interfaces"
+        echo "dhcp-leasefile=$RUN_DIR/leases"
         echo "dhcp-range=$DHCP_START,$DHCP_END,$DHCP_LEASE"
         echo "dhcp-option=3,$AP_IP"
         echo "dhcp-option=6,$DNS_SERVERS"
@@ -366,13 +380,44 @@ cmd_status() {
     fi
 }
 
+# Etat lisible par une machine (utilise par l'interface graphique).
+# Ne demande pas root. Format : STATE=..., WAN=..., CLIENT=<mac> <ip|-> <nom|->
+cmd_status_machine() {
+    if [ ! -f "$STATE_FILE" ]; then
+        echo "STATE=inactive"
+        return 0
+    fi
+    local WAN_IFACE=""
+    # shellcheck disable=SC1090
+    . "$STATE_FILE"
+    echo "STATE=active"
+    echo "WAN=$WAN_IFACE"
+    local mac ip name lease_mac lease_ip lease_name _exp _id
+    iw dev "$AP_INTERFACE" station dump 2>/dev/null \
+        | sed -n 's/^Station \([0-9a-fA-F:]*\) .*/\1/p' \
+        | while read -r mac; do
+            ip="-"; name="-"
+            if [ -f "$RUN_DIR/leases" ]; then
+                while read -r _exp lease_mac lease_ip lease_name _id; do
+                    if [ "${lease_mac,,}" = "${mac,,}" ]; then
+                        ip="$lease_ip"
+                        [ "$lease_name" != "*" ] && [ -n "$lease_name" ] && name="$lease_name"
+                    fi
+                done < "$RUN_DIR/leases"
+            fi
+            echo "CLIENT=$mac $ip $name"
+        done
+    return 0
+}
+
 case "${1:-}" in
     start)  cmd_start ;;
     stop)   cmd_stop ;;
-    status) cmd_status ;;
+    status)
+        if [ "${2:-}" = "--machine" ]; then cmd_status_machine; else cmd_status; fi ;;
     check)  cmd_check ;;
     *)
-        echo "Usage: sudo $0 {start|stop|status|check}" >&2
+        echo "Usage: sudo $0 [-c CONFIG] {start|stop|status [--machine]|check}" >&2
         exit 1
         ;;
 esac
