@@ -41,3 +41,8 @@ def test_first_load_persists_generated_password(tmp_path):
     p = tmp_path / "settings.json"
     first = SettingsStore(p).load()
     assert SettingsStore(p).load().password == first.password
+
+
+@pytest.mark.parametrize("ssid", ["a\ninterface=x", "tab\tssid", "nul\x00", "del\x7f"])
+def test_validate_rejects_control_chars_in_ssid(ssid):
+    assert validate(Settings(ssid=ssid, password="abcdefgh"))

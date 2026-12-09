@@ -92,3 +92,17 @@ def test_refresh_survives_backend_error(ctrl, fake):
 def test_refresh_returns_backend_status(ctrl, fake):
     fake.active = True
     assert ctrl.refresh().active and ctrl.refresh().clients
+
+
+def test_needs_takeover_when_foreign_share_active(ctrl, fake):
+    fake.active = True
+    assert ctrl.needs_takeover(ctrl.refresh()) is True
+    ctrl.start(Settings(password="abcdefgh"))
+    assert ctrl.needs_takeover(ctrl.refresh()) is False
+
+
+def test_take_over_restarts_with_settings_and_marks_ours(ctrl, fake):
+    fake.active = True
+    ctrl.take_over(Settings(ssid="Maison", password="abcdefgh"))
+    assert fake.calls[-2:] == ["stop", "start"]
+    assert ctrl.on_close() is True

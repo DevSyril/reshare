@@ -95,15 +95,14 @@ class TtlFixer:
     def _loop(self) -> None:
         dll, handle = self._dll, self._handle
         buf = (ctypes.c_ubyte * PACKET_BUFSIZE)()
+        view = memoryview(buf).cast("B")
         addr = (ctypes.c_ubyte * ADDRESS_SIZE)()
         length = ctypes.c_uint(0)
         while True:
             if not dll.WinDivertRecv(handle, buf, PACKET_BUFSIZE, ctypes.byref(length), addr):
                 return  # Shutdown ou poignée fermée
             n = length.value
-            packet = bytearray(bytes(buf[:n]))
-            if rewrite_ttl(packet):
-                ctypes.memmove(buf, bytes(packet), n)
+            rewrite_ttl(view[:n])  # modifié sur place, sans copie
             dll.WinDivertSend(handle, buf, n, None, addr)
 
     def stop(self) -> None:

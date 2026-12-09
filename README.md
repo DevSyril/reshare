@@ -66,6 +66,14 @@ sudo ./connectiy.sh stop
 ./connectiy.sh status --machine
 ```
 
+**Sécurité :** `connectiy.sh` et sa configuration
+(`~/.config/reshare/connectiy.conf`) sont exécutés en root via pkexec alors
+qu'ils appartiennent à votre utilisateur. C'est le même niveau de confiance que
+`sudo ./connectiy.sh`, mais un programme malveillant tournant sous votre compte
+pourrait les modifier et obtenir root au prochain « Démarrer ». Sur une machine
+partagée, installez le script dans un dossier appartenant à root (par exemple
+`/usr/local/lib/reshare/`).
+
 Raccourci dans le menu des applications :
 
 ```bash

@@ -56,3 +56,15 @@ def test_windivert_filter_targets_wan_low_ttl_only():
     from reshare.backend.ttlfix_windows import ttl_filter
 
     assert ttl_filter(7) == "inbound and ip and ifIdx == 7 and ip.TTL < 2"
+
+
+def test_rewrite_in_place_on_ctypes_buffer():
+    import ctypes
+
+    buf = (ctypes.c_ubyte * 2048)()
+    src = fixed(PKT)
+    ctypes.memmove(buf, bytes(src), len(src))
+    view = memoryview(buf).cast("B")[: len(src)]
+    assert rewrite_ttl(view)
+    assert buf[8] == 64
+    assert ipv4_checksum(bytes(buf[:20])) == (buf[10] << 8) | buf[11]

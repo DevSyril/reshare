@@ -18,7 +18,7 @@ def ipv4_checksum(header: bytes) -> int:
     return ~total & 0xFFFF
 
 
-def rewrite_ttl(packet: bytearray, ttl: int = 64) -> bool:
+def rewrite_ttl(packet: bytearray | memoryview, ttl: int = 64) -> bool:
     """Met le TTL à `ttl` (s'il est plus bas) et recalcule le checksum IPv4.
 
     Renvoie False sans rien modifier si le paquet n'est pas de l'IPv4 valide
@@ -32,5 +32,5 @@ def rewrite_ttl(packet: bytearray, ttl: int = 64) -> bool:
     if packet[8] >= ttl:
         return False
     packet[8] = ttl
-    packet[10:12] = ipv4_checksum(packet[:ihl]).to_bytes(2, "big")
+    packet[10:12] = ipv4_checksum(bytes(packet[:ihl])).to_bytes(2, "big")
     return True

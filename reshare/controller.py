@@ -31,6 +31,19 @@ class AppController:
         self.backend.start(self.settings)
         self.started_by_us = True
 
+    def needs_takeover(self, st: Status) -> bool:
+        """Un partage tourne sans avoir été démarré par cette fenêtre."""
+        return st.active and not self.started_by_us
+
+    def take_over(self, s: Settings) -> None:
+        """Arrête le partage existant et le relance avec nos réglages
+        (sous Windows, cela relance aussi le correctif TTL)."""
+        errors = validate(s)
+        if errors:
+            raise BackendError("\n".join(errors))
+        self.backend.stop()
+        self.start(s)
+
     def stop(self) -> None:
         self.backend.stop()
         self.started_by_us = False

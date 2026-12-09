@@ -25,6 +25,8 @@ def validate(s: Settings) -> list[str]:
     ssid_len = len(s.ssid.encode("utf-8"))
     if not 1 <= ssid_len <= 32:
         errors.append("Le nom du réseau doit faire entre 1 et 32 octets.")
+    if any(ord(c) < 32 or ord(c) == 127 for c in s.ssid):
+        errors.append("Le nom du réseau ne doit pas contenir de caractères de contrôle.")
     pw = s.password
     if not (8 <= len(pw) <= 63 and all(32 <= ord(c) <= 126 for c in pw)):
         errors.append(

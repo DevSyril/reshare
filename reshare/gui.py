@@ -28,6 +28,8 @@ class ReshareWindow:
         self.refreshing = False
         self.active = False
         self.closing = False
+        self.takeover_offered = False
+        self.destroyed = False
         self._results: queue.Queue = queue.Queue()
         self._after_ids: dict[str, str] = {}
 
@@ -122,6 +124,8 @@ class ReshareWindow:
 
     # ---------- boucles Tk ----------
     def _schedule(self, name: str, ms: int, fn) -> None:
+        if self.destroyed:
+            return
         self._after_ids[name] = self.root.after(ms, fn)
 
     def _destroy(self) -> None:
@@ -131,6 +135,7 @@ class ReshareWindow:
             except tk.TclError:
                 pass
         self._after_ids.clear()
+        self.destroyed = True
         self.root.destroy()
 
     # ---------- threads ----------
@@ -172,6 +177,23 @@ class ReshareWindow:
         if status is None:
             return
         self._show_status(status)
+        if not self.takeover_offered and not self.busy and self.ctrl.needs_takeover(status):
+            self.takeover_offered = True
+            self._offer_takeover()
+
+    def _offer_takeover(self) -> None:
+        self._log("Un partage est déjà actif (démarré hors de Reshare ou avant un plantage).")
+        if not messagebox.askyesno(
+                "Reshare",
+                "Un partage est déjà actif (démarré hors de Reshare ou avant un plantage) :\n"
+                "le correctif TTL ne tourne peut-être pas.\n\n"
+                "Le reprendre en main ? Il sera redémarré avec vos réglages.",
+                parent=self.root):
+            return
+        s = self._form_settings()
+        self._set_busy(True)
+        self.state_var.set("Reprise du partage…")
+        self._run(lambda: self.ctrl.take_over(s), self._after_action)
 
     def _show_status(self, st: Status) -> None:
         self.active = st.active
@@ -190,6 +212,10 @@ class ReshareWindow:
             self.tree.insert("", "end", values=(c.name or "?", c.mac, c.ip or "—"))
 
     # ---------- démarrer / arrêter ----------
+    def _form_settings(self) -> Settings:
+        return Settings(ssid=self.ssid_var.get(), password=self.pw_var.get(),
+                        fix_ttl=bool(self.ttl_var.get()))
+
     def _on_action(self) -> None:
         if self.busy:
             return
@@ -199,8 +225,7 @@ class ReshareWindow:
             self._log("Arrêt du partage")
             self._run(self.ctrl.stop, self._after_action)
         else:
-            s = Settings(ssid=self.ssid_var.get(), password=self.pw_var.get(),
-                         fix_ttl=bool(self.ttl_var.get()))
+            s = self._form_settings()
             self._set_busy(True)
             self.state_var.set("Démarrage du partage…")
             self._log(f"Démarrage du partage « {s.ssid} » (correctif TTL : "
@@ -243,7 +268,11 @@ class ReshareWindow:
         if error is not None:
             self.closing = False
             self._set_busy(False)
-            messagebox.showerror("Reshare", f"Arrêt impossible : {error}", parent=self.root)
+            if messagebox.askyesno(
+                    "Reshare",
+                    f"Arrêt impossible : {error}\n\nQuitter quand même "
+                    "(le partage restera actif) ?", parent=self.root):
+                self._destroy()
             return
         self._destroy()
 
