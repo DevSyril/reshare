@@ -7,6 +7,7 @@ import re
 import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from reshare.backend.base import (
@@ -18,6 +19,21 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _TOOLS = ("pkexec", "iw", "hostapd", "dnsmasq", "iptables")
 _SBIN = os.pathsep.join([os.environ.get("PATH", ""), "/usr/sbin", "/sbin", "/usr/local/sbin"])
+
+
+def default_script() -> Path:
+    """connectiy.sh du dépôt, ou celui embarqué dans l'appli empaquetée."""
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "connectiy.sh"
+    return REPO_ROOT / "connectiy.sh"
+
+
+def default_stage_dir() -> Path | None:
+    """Dans une AppImage, le bundle est un montage FUSE que root ne peut pas
+    lire : le script doit être copié ailleurs avant d'être lancé via pkexec."""
+    if getattr(sys, "frozen", False):
+        return config_dir() / "bin"
+    return None
 
 
 def render_conf(s: Settings, template: str) -> str:
@@ -72,11 +88,22 @@ def _error_message(stderr: str) -> str:
 
 class LinuxBackend(Backend):
     def __init__(self, script: Path | None = None, conf_path: Path | None = None,
-                 runner=subprocess.run):
-        self.script = Path(script or REPO_ROOT / "connectiy.sh").resolve()
+                 runner=subprocess.run, stage_dir: Path | None = None):
+        source = Path(script or default_script()).resolve()
+        self.template_path = source.with_name("connectiy.conf")
         self.conf_path = Path(conf_path or config_dir() / "connectiy.conf")
-        self.template_path = self.script.with_name("connectiy.conf")
         self.runner = runner
+        stage = stage_dir if stage_dir is not None else (
+            default_stage_dir() if script is None else None)
+        self.script = self._stage(source, Path(stage)) if stage is not None else source
+
+    @staticmethod
+    def _stage(source: Path, stage_dir: Path) -> Path:
+        stage_dir.mkdir(parents=True, exist_ok=True)
+        target = stage_dir / source.name
+        shutil.copyfile(source, target)
+        os.chmod(target, 0o700)
+        return target.resolve()
 
     def _run(self, argv: list[str]) -> subprocess.CompletedProcess:
         try:

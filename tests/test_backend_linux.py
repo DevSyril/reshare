@@ -120,3 +120,32 @@ def test_check_lists_missing_tools(tmp_path, monkeypatch):
                      runner=FakeRunner())
     msgs = b.check()
     assert msgs and "hostapd" in msgs[0]
+
+
+def test_frozen_backend_stages_script_outside_bundle(tmp_path):
+    src = tmp_path / "bundle" / "connectiy.sh"
+    src.parent.mkdir()
+    src.write_text("#!/usr/bin/env bash\necho ok\n")
+    stage = tmp_path / "stage"
+    b = LinuxBackend(script=src, conf_path=tmp_path / "c.conf", runner=FakeRunner(),
+                     stage_dir=stage)
+    assert b.script == (stage / "connectiy.sh").resolve()
+    assert b.script.read_text() == src.read_text()
+    assert (b.script.stat().st_mode & 0o777) == 0o700
+    assert b.template_path == src.with_name("connectiy.conf")
+
+
+def test_default_script_uses_bundle_when_frozen(monkeypatch, tmp_path):
+    from reshare.backend import linux
+
+    monkeypatch.setattr(linux.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(linux.sys, "_MEIPASS", str(tmp_path), raising=False)
+    assert linux.default_script() == tmp_path / "connectiy.sh"
+    assert linux.default_stage_dir() is not None
+
+
+def test_default_script_is_repo_script_when_not_frozen():
+    from reshare.backend import linux
+
+    assert linux.default_script() == ROOT / "connectiy.sh"
+    assert linux.default_stage_dir() is None

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reshare
+Comment=Partager la connexion internet en point d'accès Wi-Fi
+Exec=reshare
+Icon=reshare
+Terminal=false
+Categories=Network;

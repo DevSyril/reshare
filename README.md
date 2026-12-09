@@ -44,6 +44,29 @@ de la fenêtre).
 
 ## Linux
 
+### AppImage (le plus simple)
+
+1. Récupérer `Reshare-x86_64.AppImage` : onglet **Releases**, ou onglet
+   **Actions** → dernier run `build` → artefact **Reshare-linux**.
+2. Installer les outils réseau (ils ne peuvent pas être embarqués, ils tournent
+   en root) :
+
+   ```bash
+   sudo apt install hostapd dnsmasq iw iptables policykit-1
+   ```
+
+3. Rendre le fichier exécutable et le lancer :
+
+   ```bash
+   chmod +x Reshare-x86_64.AppImage
+   ./Reshare-x86_64.AppImage
+   ```
+
+Au premier lancement, l'appli copie son script dans `~/.config/reshare/bin/`
+(root ne peut pas lire l'intérieur d'une AppImage), puis le lance via pkexec.
+
+### Depuis les sources
+
 Dépendances :
 
 ```bash
@@ -91,7 +114,8 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 L'exe Windows est construit par GitHub Actions (`.github/workflows/build.yml`) :
 tests sous Linux et Windows, puis `packaging/fetch_windivert.py` (WinDivert
 2.2.2, empreinte SHA-256 vérifiée) et PyInstaller (`packaging/reshare.spec`).
-Un tag `v*` publie l'exe dans une release.
+L'AppImage Linux est construite sur Ubuntu 22.04 par `packaging/build_appimage.sh`
+(PyInstaller + appimagetool). Un tag `v*` publie l'exe et l'AppImage dans une release.
 
 ## Licences
 

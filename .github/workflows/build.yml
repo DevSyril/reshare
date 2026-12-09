@@ -46,3 +46,27 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/Reshare.exe
+
+  build-linux:
+    needs: test
+    # Ubuntu 22.04 : glibc plus ancienne, l'AppImage tourne sur plus de distributions
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y tcl8.6 tk8.6 file
+      - run: pip install -e ".[dev]"
+      - run: python -c "import tkinter, customtkinter; print(tkinter.TkVersion)"
+      - run: packaging/build_appimage.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reshare-linux
+          path: dist/Reshare-x86_64.AppImage
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Reshare-x86_64.AppImage
